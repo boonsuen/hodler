@@ -1,8 +1,15 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const apiKey = process.env.CMC_API_KEY;
+  if (!apiKey) {
+    return res.status(500).json({
+      error: 'CoinMarketCap API key is not configured.',
+    });
+  }
+
   const headers = new Headers();
-  headers.append('X-CMC_PRO_API_KEY', process.env.CMC_API_KEY as string);
+  headers.append('X-CMC_PRO_API_KEY', apiKey);
 
   try {
     const response = await fetch(
@@ -12,10 +19,15 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       }
     );
     const data = await response.json();
-    res.json(data);
+    if (!response.ok) {
+      return res.status(response.status).json(data);
+    }
+    return res.json(data);
   } catch (error: any) {
     console.log('API call error:', error.message);
-    res.status(error.statusCode).json(error);
+    return res.status(502).json({
+      error: 'Unable to fetch CoinMarketCap data.',
+    });
   }
 }
 
